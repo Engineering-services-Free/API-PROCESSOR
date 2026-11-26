@@ -10,3 +10,6 @@ export * from "./contact.controller";
 export * from "./auth.controller";
 export * from "./upload.controller";
 export * from "./dashboard.controller";
+export * from "./career-apply.controller";
+export * from "./career-category.controller";
+export * from "./career-post.controller";

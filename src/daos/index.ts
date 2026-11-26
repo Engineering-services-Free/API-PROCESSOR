@@ -9,3 +9,6 @@ export * from "./landing-page.dao";
 export * from "./project.dao";
 export * from "./dashboard.dao";
 export * from "./services.dao";
+export * from "./careerApply.dao";
+export * from "./careerCategory.dao";
+export * from "./careerPost.dao";

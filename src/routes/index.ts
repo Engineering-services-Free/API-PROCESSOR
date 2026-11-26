@@ -14,6 +14,7 @@ import uploadRoute from "../routes/upload.route.js";
 import adminRoute from "../routes/admin.route.js";
 import websiteRoute from "../routes/website.route.js";
 import landingPageDashboardRoute from "../routes/landing-page-dashboard.route.js";
+import careerRoute from "./career.routes.js";
 
 const router = Router();
 
@@ -58,5 +59,8 @@ router.use(`${apiPath}/contact`, contactRoute);
 
 // Documents
 router.use(`${apiPath}/documents`, documentRoute);
+
+// Careers
+router.use(`${apiPath}/careers`, careerRoute);
 
 export default router;

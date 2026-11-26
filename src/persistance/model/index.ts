@@ -8,3 +8,5 @@ export * from "./landing.model";
 export * from "./poject.model";
 export * from "./service.model";
 export * from "./user.model";
+export * from "./career.model"
+export * from "./jobApply.model"

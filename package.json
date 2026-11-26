@@ -4,11 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "tsx --test src/service/career.modules.test.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "seed:admin": "tsx src/common/seed/auth.seed.ts"
+    "seed:admin": "tsx src/common/seed/auth.seed.ts",
+    "migrate:career": "tsx src/common/seed/career-migration.ts"
   },
   "keywords": [],
   "author": "",

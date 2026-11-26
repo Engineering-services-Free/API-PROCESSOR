@@ -7,7 +7,11 @@ import { ApplicationError } from "./application.error.js";
 import type { ErrorDetail, ErrorResponse } from "./error.types.js";
 
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
-  console.error("Application error:", error);
+  if (error instanceof Error && "code" in error && error.code === 11000) {
+    console.warn("Duplicate resource constraint rejected a request");
+  } else {
+    console.error("Application error:", error);
+  }
 
   if (error instanceof jwt.TokenExpiredError) {
     const response: ErrorResponse = {
