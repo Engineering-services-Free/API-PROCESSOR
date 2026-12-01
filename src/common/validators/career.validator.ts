@@ -237,6 +237,12 @@ export const createCareerApplySchema = z.strictObject({
   resume: resumeReferenceSchema,
 });
 
+export const checkCareerApplySchema = z.strictObject({
+  jobId: objectIdValue,
+  email: applicantEmailSchema,
+  phone: applicantPhoneSchema,
+});
+
 export const updateCareerApplySchema = nonEmptyUpdate(
   z
     .strictObject({

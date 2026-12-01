@@ -49,7 +49,6 @@ export const jobApply_Schema = new Schema<CareerApply>(
     }
 );
 
-jobApply_Schema.index({ jobId: 1, email: 1 }, { unique: true });
 jobApply_Schema.index({ jobId: 1, status: 1, appliedAt: -1 });
 jobApply_Schema.index({ status: 1, appliedAt: -1 });
 jobApply_Schema.index({ fullName: "text", email: "text" });

@@ -33,3 +33,10 @@ export const ALLOWED_DOCUMENT_MIME_TYPES = [
 export const ALLOWED_DOCUMENT_FOLDERS = ["documents"] as const;
 
 export type AllowedDocumentFolder = (typeof ALLOWED_DOCUMENT_FOLDERS)[number];
+export const ALLOWED_RESUME_FOLDERS = ["resumes"] as const;
+
+export type AllowedResumeFolder = (typeof ALLOWED_RESUME_FOLDERS)[number];
+
+export const ALLOWED_RESUME_MIME_TYPES = ["application/pdf"] as const;
+
+export const MAX_RESUME_SIZE = 10 * 1024 * 1024; // 10 MB

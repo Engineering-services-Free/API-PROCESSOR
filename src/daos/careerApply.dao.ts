@@ -1,4 +1,4 @@
-import { Types } from "mongoose";
+import { Types, type PipelineStage } from "mongoose";
 import {
   PaginatedResult,
   PaginationQuery,
@@ -39,9 +39,13 @@ export interface FindCareerAppliesOptions extends PaginationQuery {
 }
 
 interface CareerApplyCategoryFacet {
-  items: CareerApply[];
+  items: CareerApplyWithJobTitle[];
   total: { count: number }[];
 }
+
+export type CareerApplyWithJobTitle = CareerApply & {
+  jobTitle?: string;
+};
 
 export const buildCareerApplyMongoFilter = (
   filter: FindCareerAppliesFilter,
@@ -67,6 +71,33 @@ export const buildCareerApplyMongoFilter = (
   }
   return mongoFilter;
 };
+
+export const buildActiveCareerApplyDuplicateFilter = (
+  jobId: string,
+  email: string,
+  phone: string,
+  excludeId?: string,
+): Record<string, unknown> => {
+  const phoneDigits = phone.replace(/\D/g, "");
+  const phonePattern = new RegExp(
+    `^\\+?${phoneDigits.split("").join("[\\s().-]*")}$`,
+  );
+  const filter: Record<string, unknown> = {
+    jobId: toObjectId(jobId),
+    status: { $ne: "rejected" },
+    $or: [
+      { email: email.trim().toLowerCase() },
+      { phone: { $regex: phonePattern } },
+    ],
+  };
+  if (excludeId) {
+    filter._id = { $ne: toObjectId(excludeId) };
+  }
+  return filter;
+};
+
+const duplicateCareerApplicationMessage =
+  "You already have an active application for this position.";
 
 export class CareerApplyDao {
   public async createCareerApply(
@@ -103,6 +134,24 @@ export class CareerApplyDao {
           );
         }
 
+        const duplicate = await JobApplyModel.findOne(
+          buildActiveCareerApplyDuplicateFilter(
+            jobId.toString(),
+            data.email,
+            data.phone,
+          ),
+        )
+          .session(session)
+          .lean<CareerApply>()
+          .exec();
+        if (duplicate) {
+          throw new ApplicationError(
+            duplicateCareerApplicationMessage,
+            409,
+            "DUPLICATE_RESOURCE",
+          );
+        }
+
         const [createdDocument] = await JobApplyModel.create(
           [
             {
@@ -132,7 +181,7 @@ export class CareerApplyDao {
 
   public async findCareerApplies(
     options: FindCareerAppliesOptions,
-  ): Promise<PaginatedResult<CareerApply>> {
+  ): Promise<PaginatedResult<CareerApplyWithJobTitle>> {
     const {
       page,
       limit,
@@ -146,70 +195,63 @@ export class CareerApplyDao {
     const direction: 1 | -1 = sortOrder === "asc" ? 1 : -1;
     const sort = { [sortBy]: direction, _id: direction };
 
+    const pipeline: PipelineStage[] = [
+      { $match: mongoFilter },
+      {
+        $lookup: {
+          from: CareerPostModel.collection.name,
+          localField: "jobId",
+          foreignField: "_id",
+          as: "careerPost",
+        },
+      },
+      { $unwind: { path: "$careerPost", preserveNullAndEmptyArrays: true } },
+    ];
+
     if (filter.jobCategory) {
-      const [facet] = await JobApplyModel.aggregate<CareerApplyCategoryFacet>([
-        { $match: mongoFilter },
-        {
-          $lookup: {
-            from: CareerPostModel.collection.name,
-            localField: "jobId",
-            foreignField: "_id",
-            as: "careerPost",
-          },
+      pipeline.push({
+        $match: {
+          "careerPost.jobCategory": toObjectId(filter.jobCategory),
         },
-        { $unwind: "$careerPost" },
-        {
-          $match: {
-            "careerPost.jobCategory": toObjectId(filter.jobCategory),
-          },
-        },
-        {
-          $facet: {
-            items: [
-              { $sort: sort },
-              { $skip: skip },
-              { $limit: limit },
-              { $project: { careerPost: 0 } },
-            ],
-            total: [{ $count: "count" }],
-          },
-        },
-      ]).exec();
-      const total = facet?.total[0]?.count ?? 0;
-      return createPaginatedResult(facet?.items ?? [], total, page, limit);
+      });
     }
 
-    const [items, total] = await Promise.all([
-      JobApplyModel.find(mongoFilter)
-        .sort(sort)
-        .skip(skip)
-        .limit(limit)
-        .lean<CareerApply[]>()
-        .exec(),
-      JobApplyModel.countDocuments(mongoFilter).exec(),
-    ]);
+    pipeline.push({
+      $facet: {
+        items: [
+          { $sort: sort },
+          { $skip: skip },
+          { $limit: limit },
+          { $addFields: { jobTitle: "$careerPost.jobTitle" } },
+          { $project: { careerPost: 0 } },
+        ],
+        total: [{ $count: "count" }],
+      },
+    });
 
-    return createPaginatedResult(items, total, page, limit);
+    const [facet] = await JobApplyModel.aggregate<CareerApplyCategoryFacet>(
+      pipeline,
+    )
+      .exec();
+    const total = facet?.total[0]?.count ?? 0;
+    return createPaginatedResult(facet?.items ?? [], total, page, limit);
   }
 
   public async findCareerApplyById(id: string): Promise<CareerApply | null> {
     return JobApplyModel.findById(id).lean<CareerApply>().exec();
   }
 
-  public async findCareerApplyByJobAndEmail(
+  public async findCareerApplyByJobAndContact(
     jobId: string,
     email: string,
+    phone: string,
     excludeId?: string,
   ): Promise<CareerApply | null> {
-    const filter: Record<string, unknown> = {
-      jobId: toObjectId(jobId),
-      email: email.trim().toLowerCase(),
-    };
-    if (excludeId) {
-      filter._id = { $ne: toObjectId(excludeId) };
-    }
-
-    return JobApplyModel.findOne(filter).lean<CareerApply>().exec();
+    return JobApplyModel.findOne(
+      buildActiveCareerApplyDuplicateFilter(jobId, email, phone, excludeId),
+    )
+      .lean<CareerApply>()
+      .exec();
   }
 
   public async updateCareerApplyById(

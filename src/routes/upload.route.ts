@@ -25,4 +25,10 @@ router.post(
   (req, res, next) => uploadController.uploadDocument(req, res, next),
 );
 
+router.post(
+  "/resume",
+  uploadController.uploadResumeMiddleware,
+  (req, res, next) => uploadController.uploadResume(req, res, next),
+);
+
 export default router;

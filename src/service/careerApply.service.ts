@@ -2,17 +2,12 @@ import { ApplicationError } from "../common/errors/application.error.js";
 import {
   careerApplyIdSchema,
   careerApplyQuerySchema,
+  checkCareerApplySchema,
   createCareerApplySchema,
   updateCareerApplySchema,
 } from "../common/validators/career.validator.js";
-import {
-  CareerApplyDao,
-  careerApplyDao,
-} from "../daos/careerApply.dao.js";
-import {
-  CareerPostDao,
-  careerPostDao,
-} from "../daos/careerPost.dao.js";
+import { CareerApplyDao, careerApplyDao } from "../daos/careerApply.dao.js";
+import { CareerPostDao, careerPostDao } from "../daos/careerPost.dao.js";
 import { CareerApplyStatus } from "../persistance/typings";
 
 type CareerApplyDaoPort = Pick<
@@ -20,14 +15,11 @@ type CareerApplyDaoPort = Pick<
   | "createCareerApply"
   | "findCareerApplies"
   | "findCareerApplyById"
-  | "findCareerApplyByJobAndEmail"
+  | "findCareerApplyByJobAndContact"
   | "updateCareerApplyById"
   | "deleteCareerApplyById"
 >;
-type CareerPostApplyPort = Pick<
-  CareerPostDao,
-  "findCareerPostById"
->;
+type CareerPostApplyPort = Pick<CareerPostDao, "findCareerPostById">;
 
 const allowedApplicationTransitions: Record<
   CareerApplyStatus,
@@ -39,6 +31,9 @@ const allowedApplicationTransitions: Record<
   rejected: [],
 };
 
+const duplicateCareerApplicationMessage =
+  "You already have an active application for this position";
+
 export class CareerApplyService {
   constructor(
     private readonly dao: CareerApplyDaoPort = careerApplyDao,
@@ -47,9 +42,22 @@ export class CareerApplyService {
 
   public async createCareerApply(data: unknown) {
     const validatedData = createCareerApplySchema.parse(data);
-    const post = await this.careerPosts.findCareerPostById(
-      validatedData.jobId,
-    );
+    await this.assertCareerApplicationAllowed(validatedData);
+
+    return this.dao.createCareerApply(validatedData);
+  }
+
+  public async checkCareerApply(data: unknown): Promise<void> {
+    const validatedData = checkCareerApplySchema.parse(data);
+    await this.assertCareerApplicationAllowed(validatedData);
+  }
+
+  private async assertCareerApplicationAllowed(data: {
+    jobId: string;
+    email: string;
+    phone: string;
+  }): Promise<void> {
+    const post = await this.careerPosts.findCareerPostById(data.jobId);
 
     if (!post) {
       throw new ApplicationError("Career post not found", 404, "NOT_FOUND");
@@ -68,19 +76,18 @@ export class CareerApplyService {
       );
     }
 
-    const duplicate = await this.dao.findCareerApplyByJobAndEmail(
-      validatedData.jobId,
-      validatedData.email,
+    const duplicate = await this.dao.findCareerApplyByJobAndContact(
+      data.jobId,
+      data.email,
+      data.phone,
     );
     if (duplicate) {
       throw new ApplicationError(
-        "An application for this job already exists for this email",
+        duplicateCareerApplicationMessage,
         409,
         "DUPLICATE_RESOURCE",
       );
     }
-
-    return this.dao.createCareerApply(validatedData);
   }
 
   public async getCareerApplies(query: unknown) {
@@ -144,16 +151,17 @@ export class CareerApplyService {
       );
     }
 
-    if (validatedData.email && validatedData.email !== existing.email) {
-      const duplicate = await this.dao.findCareerApplyByJobAndEmail(
+    if (validatedData.email || validatedData.phone) {
+      const duplicate = await this.dao.findCareerApplyByJobAndContact(
         existing.jobId.toString(),
-        validatedData.email,
+        validatedData.email ?? existing.email,
+        validatedData.phone ?? existing.phone,
         validatedId,
       );
 
       if (duplicate) {
         throw new ApplicationError(
-          "An application for this job already exists for this email",
+          duplicateCareerApplicationMessage,
           409,
           "DUPLICATE_RESOURCE",
         );

@@ -22,6 +22,10 @@ router.post("/applications", (req, res, next) =>
   careerApplyController.createCareerApply(req, res, next),
 );
 
+router.post("/applications/check", (req, res, next) =>
+  careerApplyController.checkCareerApply(req, res, next),
+);
+
 router.get("/:id", (req, res, next) =>
   careerPostController.getPublicCareerPost(req, res, next),
 );

@@ -6,8 +6,12 @@ import {
   ALLOWED_DOCUMENT_MIME_TYPES,
   ALLOWED_IMAGE_FOLDERS,
   ALLOWED_IMAGE_MIME_TYPES,
+  ALLOWED_RESUME_FOLDERS,
+  ALLOWED_RESUME_MIME_TYPES,
+  AllowedResumeFolder,
   MAX_DOCUMENT_SIZE,
   MAX_IMAGE_SIZE,
+  MAX_RESUME_SIZE,
 } from "../common/storage/storage.constants.js";
 
 import type { StorageUploadResult } from "../common/storage/storage.types.js";
@@ -27,6 +31,13 @@ const documentUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: MAX_DOCUMENT_SIZE,
+  },
+});
+
+const resumeUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_RESUME_SIZE,
   },
 });
 
@@ -57,6 +68,8 @@ export class UploadController {
   public readonly uploadImageMiddleware = upload.single("file");
 
   public readonly uploadDocumentMiddleware = documentUpload.single("file");
+
+  public readonly uploadResumeMiddleware = resumeUpload.single("file");
 
   public async uploadImage(
     req: Request,
@@ -194,6 +207,74 @@ export class UploadController {
       res.status(201).json({
         success: true,
         message: "Document uploaded successfully.",
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  public async uploadResume(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      if (!req.file) {
+        throw new ApplicationError(
+          "Resume file is required.",
+          400,
+          "BAD_REQUEST",
+        );
+      }
+
+      const folder = req.body.folder;
+
+      if (
+        typeof folder !== "string" ||
+        !ALLOWED_RESUME_FOLDERS.includes(folder as AllowedResumeFolder)
+      ) {
+        throw new ApplicationError(
+          "Invalid resume upload folder.",
+          400,
+          "BAD_REQUEST",
+        );
+      }
+
+      if (
+        !ALLOWED_RESUME_MIME_TYPES.includes(
+          req.file.mimetype as (typeof ALLOWED_RESUME_MIME_TYPES)[number],
+        )
+      ) {
+        throw new ApplicationError(
+          "Only PDF resumes are allowed.",
+          400,
+          "BAD_REQUEST",
+        );
+      }
+
+      if (req.file.size > MAX_RESUME_SIZE) {
+        throw new ApplicationError(
+          "Resume size must be less than 10 MB.",
+          400,
+          "BAD_REQUEST",
+        );
+      }
+
+      const fileName = generateUniqueFileName(req.file.originalname, "resume");
+
+      const result: StorageUploadResult = await uploadStorageFile(
+        req.file.buffer,
+        {
+          folder,
+          fileName,
+          contentType: req.file.mimetype,
+        },
+      );
+
+      res.status(201).json({
+        success: true,
+        message: "Resume uploaded successfully.",
         data: result,
       });
     } catch (error) {

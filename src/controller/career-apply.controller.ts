@@ -13,6 +13,23 @@ const getIdParam = (req: Request): string => {
 };
 
 export class CareerApplyController {
+  public async checkCareerApply(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      await careerApplyService.checkCareerApply(req.body);
+
+      res.status(200).json({
+        success: true,
+        data: { eligible: true },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   public async createCareerApply(
     req: Request,
     res: Response,
