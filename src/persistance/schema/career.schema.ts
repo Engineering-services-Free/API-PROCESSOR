@@ -98,6 +98,7 @@ export const careerSchema = new Schema<CareerPost>(
 );
 
 careerSchema.index({ status: 1, isActive: 1, postedAt: -1 });
+careerSchema.index({ updatedAt: -1, _id: -1 });
 careerSchema.index({
   jobCategory: 1,
   status: 1,
