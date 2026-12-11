@@ -12,3 +12,4 @@ export * from "./dashboard.service";
 export * from "./careerCategory.service";
 export * from "./careerPost.service";
 export * from "./careerApply.service";
+export * from "./notification.service";

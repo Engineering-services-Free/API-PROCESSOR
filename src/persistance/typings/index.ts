@@ -9,3 +9,4 @@ export * from "./landing-page.typings";
 export * from "./contact.typings";
 export * from "./document.typings";
 export * from "./career.typings";
+export * from "./notification.typings";

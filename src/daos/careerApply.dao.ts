@@ -4,7 +4,11 @@ import {
   PaginationQuery,
 } from "../common/pagination/pagination.types";
 import { createPaginatedResult } from "../common/pagination/pagination.utils.js";
-import { CareerPostModel, JobApplyModel } from "../persistance/model";
+import {
+  CareerApplicationNotificationModel,
+  CareerPostModel,
+  JobApplyModel,
+} from "../persistance/model";
 import { CareerApply, CareerApplyStatus } from "../persistance/typings";
 import { ApplicationError } from "../common/errors/application.error.js";
 import { toObjectId } from "../common/database/object-id.js";
@@ -123,7 +127,7 @@ export class CareerApplyDao {
           { $inc: { applicationRevision: 1 } },
           { session, returnDocument: "after", timestamps: false },
         )
-          .select("_id")
+          .select("_id jobTitle")
           .exec();
 
         if (!postLock) {
@@ -158,6 +162,16 @@ export class CareerApplyDao {
               ...data,
               jobId,
               email: data.email.trim().toLowerCase(),
+            },
+          ],
+          { session },
+        );
+        await CareerApplicationNotificationModel.create(
+          [
+            {
+              applicationId: createdDocument._id,
+              applicantName: createdDocument.fullName,
+              jobTitle: postLock.jobTitle,
             },
           ],
           { session },

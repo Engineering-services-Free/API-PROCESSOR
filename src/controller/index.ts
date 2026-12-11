@@ -13,3 +13,4 @@ export * from "./dashboard.controller";
 export * from "./career-apply.controller";
 export * from "./career-category.controller";
 export * from "./career-post.controller";
+export * from "./notification.controller";

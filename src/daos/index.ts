@@ -12,3 +12,4 @@ export * from "./services.dao";
 export * from "./careerApply.dao";
 export * from "./careerCategory.dao";
 export * from "./careerPost.dao";
+export * from "./notification.dao";

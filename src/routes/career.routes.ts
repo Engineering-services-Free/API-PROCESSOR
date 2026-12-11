@@ -2,6 +2,7 @@ import { Router } from "express";
 import careerPostRoutes from "./career-post.routes.js";
 import careerCategoryRoutes from "./career-category.routes.js";
 import careerApplyRoutes from "./career-apply.routes.js";
+import notificationRoutes from "./notification.routes.js";
 import {
   careerPostController,
   careerCategoryController,
@@ -33,5 +34,6 @@ router.get("/:id", (req, res, next) =>
 router.use("/admin/posts", careerPostRoutes);
 router.use("/admin/categories", careerCategoryRoutes);
 router.use("/admin/applications", careerApplyRoutes);
+router.use("/admin/notifications", notificationRoutes);
 
 export default router;
