@@ -1,3 +1,5 @@
+import { escapeHtml } from "../html.utils";
+
 export interface BaseEmailTemplateData {
   logoUrl: string;
   siteUrl: string;
@@ -20,13 +22,20 @@ export const baseEmailTemplate = ({
   content: string;
   footerNote?: string;
 }): string => {
+  const safeHeading = escapeHtml(heading);
+  const safeIntro = intro;
+  const safeContent = content;
+  const safeLogoUrl = escapeHtml(logoUrl);
+  const safeSiteUrl = escapeHtml(siteUrl);
+  const safeSiteName = escapeHtml(siteName);
+
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="x-apple-disable-message-reformatting" />
-    <title>${heading}</title>
+    <title>${safeHeading}</title>
   </head>
 
   <body
@@ -76,13 +85,13 @@ export const baseEmailTemplate = ({
                 "
               >
                 <a
-                  href="${siteUrl}"
+                  href="${safeSiteUrl}"
                   target="_blank"
                   style="text-decoration: none;"
                 >
                   <img
-                    src="${logoUrl}"
-                    alt="${siteName}"
+                    src="${safeLogoUrl}"
+                    alt="${safeSiteName}"
                     width="150"
                     style="
                       display: block;
@@ -106,7 +115,7 @@ export const baseEmailTemplate = ({
                     color: #111827;
                   "
                 >
-                  ${heading}
+                  ${safeHeading}
                 </h1>
 
                 <p
@@ -117,10 +126,10 @@ export const baseEmailTemplate = ({
                     color: #4b5563;
                   "
                 >
-                  ${intro}
+                  ${safeIntro}
                 </p>
 
-                ${content}
+                ${safeContent}
               </td>
             </tr>
 
@@ -140,7 +149,7 @@ export const baseEmailTemplate = ({
                     color: #6b7280;
                   "
                 >
-                  ${footerNote ?? ""}
+                  ${escapeHtml(footerNote ?? "")}
                 </p>
 
                 <p
@@ -151,7 +160,7 @@ export const baseEmailTemplate = ({
                     color: #6b7280;
                   "
                 >
-                  © ${new Date().getFullYear()} ${siteName}. All rights reserved.
+                  © ${new Date().getFullYear()} ${safeSiteName}. All rights reserved.
                 </p>
               </td>
             </tr>

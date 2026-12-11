@@ -9,6 +9,10 @@ import {
 import { CareerApplyDao, careerApplyDao } from "../daos/careerApply.dao.js";
 import { CareerPostDao, careerPostDao } from "../daos/careerPost.dao.js";
 import { CareerApplyStatus } from "../persistance/typings";
+import {
+  sendCareerApplicationReceivedEmail,
+  sendCareerApplicationStatusEmail,
+} from "../common/email/email.service.js";
 
 type CareerApplyDaoPort = Pick<
   CareerApplyDao,
@@ -20,6 +24,30 @@ type CareerApplyDaoPort = Pick<
   | "deleteCareerApplyById"
 >;
 type CareerPostApplyPort = Pick<CareerPostDao, "findCareerPostById">;
+interface CareerApplyEmailPort {
+  sendReceived(data: {
+    applicantName: string;
+    applicantEmail: string;
+    jobTitle: string;
+    jobLocation?: string;
+    applicationDate: string;
+    applicationId: string;
+    resume: string;
+  }): Promise<{ applicantAccepted: boolean; internalAccepted: boolean }>;
+  sendStatus(data: {
+    applicantName: string;
+    applicantEmail: string;
+    jobTitle: string;
+    status: "reviewed" | "shortlisted" | "rejected";
+    applicationDate: string;
+    applicationId: string;
+  }): Promise<unknown>;
+}
+
+const careerApplyEmail: CareerApplyEmailPort = {
+  sendReceived: sendCareerApplicationReceivedEmail,
+  sendStatus: sendCareerApplicationStatusEmail,
+};
 
 const allowedApplicationTransitions: Record<
   CareerApplyStatus,
@@ -38,13 +66,40 @@ export class CareerApplyService {
   constructor(
     private readonly dao: CareerApplyDaoPort = careerApplyDao,
     private readonly careerPosts: CareerPostApplyPort = careerPostDao,
+    private readonly email: CareerApplyEmailPort = careerApplyEmail,
   ) {}
 
   public async createCareerApply(data: unknown) {
     const validatedData = createCareerApplySchema.parse(data);
     await this.assertCareerApplicationAllowed(validatedData);
+    const created = await this.dao.createCareerApply(validatedData);
+    console.info("Career application persisted; starting email notification");
 
-    return this.dao.createCareerApply(validatedData);
+    let stage = "career-post-lookup";
+    try {
+      const post = await this.careerPosts.findCareerPostById(validatedData.jobId);
+      stage = "send-received-email";
+      const delivery = await this.email.sendReceived({
+        applicantName: created.fullName,
+        applicantEmail: created.email,
+        jobTitle: post?.jobTitle ?? "the selected position",
+        jobLocation: post?.location,
+        applicationDate: (created.appliedAt ?? new Date()).toISOString(),
+        applicationId: created._id?.toString() ?? "Unknown",
+        resume: created.resume,
+      });
+      console.info("Career application email trigger completed", delivery);
+    } catch (error) {
+      const code =
+        typeof error === "object" && error !== null && "code" in error
+          ? String(error.code)
+          : error instanceof Error
+            ? error.name
+            : "UNKNOWN";
+      console.error("Career application email trigger failed", { stage, code });
+    }
+
+    return created;
   }
 
   public async checkCareerApply(data: unknown): Promise<void> {
@@ -193,6 +248,22 @@ export class CareerApplyService {
         409,
         "CONCURRENT_MODIFICATION",
       );
+    }
+
+    if (validatedData.status && validatedData.status !== "pending" && validatedData.status !== existing.status) {
+      const post = await this.careerPosts.findCareerPostById(existing.jobId.toString());
+      try {
+        await this.email.sendStatus({
+          applicantName: updated.fullName,
+          applicantEmail: updated.email,
+          jobTitle: post?.jobTitle ?? "the selected position",
+          status: validatedData.status,
+          applicationDate: updated.appliedAt.toISOString(),
+          applicationId: updated._id?.toString() ?? validatedId,
+        });
+      } catch (error) {
+        console.error("Career application status email failed", error);
+      }
     }
 
     return updated;

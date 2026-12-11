@@ -36,11 +36,12 @@ export class CareerApplyController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      await careerApplyService.createCareerApply(req.body);
+      const application = await careerApplyService.createCareerApply(req.body);
 
       res.status(201).json({
         success: true,
         message: "Career application submitted",
+        data: application,
       });
     } catch (error) {
       next(error);

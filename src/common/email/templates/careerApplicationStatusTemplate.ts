@@ -1,4 +1,5 @@
 import { baseEmailTemplate } from "./baseEmailTemplate";
+import { escapeHtml } from "../html.utils";
 
 export type CareerApplicationEmailStatus =
   | "reviewed"
@@ -83,7 +84,7 @@ export const careerApplicationStatusTemplate = (
 
     heading: content.heading,
 
-    intro: `Dear ${applicantName},<br /><br />We are writing to update you regarding your application for the <strong>${jobTitle}</strong> position at ${siteName}.`,
+    intro: `Dear ${escapeHtml(applicantName)},<br /><br />We are writing to update you regarding your application for the <strong>${escapeHtml(jobTitle)}</strong> position at ${escapeHtml(siteName)}.`,
 
     content: `
       <table
@@ -110,7 +111,7 @@ export const careerApplicationStatusTemplate = (
                 color: #374151;
               "
             >
-              <strong>Position:</strong> ${jobTitle}
+              <strong>Position:</strong> ${escapeHtml(jobTitle)}
             </p>
 
             <p
@@ -121,7 +122,7 @@ export const careerApplicationStatusTemplate = (
                 color: #374151;
               "
             >
-              <strong>Application reference:</strong> ${applicationId}
+              <strong>Application reference:</strong> ${escapeHtml(applicationId)}
             </p>
 
             <p
@@ -132,7 +133,7 @@ export const careerApplicationStatusTemplate = (
                 color: #374151;
               "
             >
-              <strong>Application submitted:</strong> ${applicationDate}
+              <strong>Application submitted:</strong> ${escapeHtml(applicationDate)}
             </p>
 
             <span
@@ -162,7 +163,7 @@ export const careerApplicationStatusTemplate = (
           color: #4b5563;
         "
       >
-        ${content.message}
+        ${escapeHtml(content.message)}
       </p>
 
       <p
@@ -173,7 +174,7 @@ export const careerApplicationStatusTemplate = (
           color: #4b5563;
         "
       >
-        ${content.nextSteps}
+        ${escapeHtml(content.nextSteps)}
       </p>
 
       <table

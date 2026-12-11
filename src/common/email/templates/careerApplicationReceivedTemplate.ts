@@ -1,4 +1,5 @@
 import { baseEmailTemplate } from "./baseEmailTemplate";
+import { escapeHtml } from "../html.utils";
 
 export interface CareerApplicationReceivedData {
   applicantName: string;
@@ -35,7 +36,7 @@ export const careerApplicationReceivedTemplate = (
 
     heading: "Your job application has been received",
 
-    intro: `Dear ${applicantName},<br /><br />Thank you for applying for the <strong>${jobTitle}</strong> position at ${siteName}. We have successfully received your application and our recruitment team will review it shortly.`,
+    intro: `Dear ${escapeHtml(applicantName)},<br /><br />Thank you for applying for the <strong>${escapeHtml(jobTitle)}</strong> position at ${escapeHtml(siteName)}. We have successfully received your application and our recruitment team will review it shortly.`,
 
     content: `
       <table
@@ -62,7 +63,7 @@ export const careerApplicationReceivedTemplate = (
                 color: #374151;
               "
             >
-              <strong>Position:</strong> ${jobTitle}
+              <strong>Position:</strong> ${escapeHtml(jobTitle)}
             </p>
 
             ${
@@ -75,7 +76,7 @@ export const careerApplicationReceivedTemplate = (
                       color: #374151;
                     "
                   >
-                    <strong>Location:</strong> ${jobLocation}
+                    <strong>Location:</strong> ${escapeHtml(jobLocation)}
                   </p>`
                 : ""
             }
@@ -88,18 +89,7 @@ export const careerApplicationReceivedTemplate = (
                 color: #374151;
               "
             >
-              <strong>Application submitted:</strong> ${applicationDate}
-            </p>
-
-            <p
-              style="
-                margin: 0;
-                font-size: 14px;
-                line-height: 22px;
-                color: #374151;
-              "
-            >
-              <strong>Application reference:</strong> ${applicationId}
+              <strong>Application submitted:</strong> ${escapeHtml(applicationDate)}
             </p>
           </td>
         </tr>

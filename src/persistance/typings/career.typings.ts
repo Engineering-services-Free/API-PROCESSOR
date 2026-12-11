@@ -36,6 +36,7 @@ export interface CareerPost {
 }
 
 export interface CareerApply {
+  _id?: Types.ObjectId;
   jobId: Types.ObjectId;
   fullName: string;
   email: string;
