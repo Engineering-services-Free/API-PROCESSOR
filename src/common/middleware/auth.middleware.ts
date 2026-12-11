@@ -15,9 +15,11 @@ export interface AuthenticatedRequest extends Request {
 
 export const authenticate = (
   req: AuthenticatedRequest,
-  _res: Response,
+  res: Response,
   next: NextFunction,
 ): void => {
+  res.setHeader("Cache-Control", "no-store, private");
+
   try {
     const authorization = req.headers.authorization;
 

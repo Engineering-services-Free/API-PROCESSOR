@@ -6,6 +6,18 @@ import { notificationController } from "../controller/notification.controller.js
 const router = Router();
 const adminOnly = [authenticate, authorize("admin")];
 
+router.get("/push/public-key", ...adminOnly, (req, res, next) =>
+  notificationController.getPushPublicKey(req, res, next),
+);
+
+router.post("/push/subscription", ...adminOnly, (req, res, next) =>
+  notificationController.savePushSubscription(req, res, next),
+);
+
+router.delete("/push/subscription", ...adminOnly, (req, res, next) =>
+  notificationController.removePushSubscription(req, res, next),
+);
+
 router.get("/", ...adminOnly, (req, res, next) =>
   notificationController.getNotifications(req, res, next),
 );

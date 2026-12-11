@@ -11,3 +11,4 @@ export * from "./user.model";
 export * from "./career.model"
 export * from "./jobApply.model"
 export * from "./notification.model"
+export * from "./push-subscription.model"

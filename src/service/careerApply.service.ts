@@ -13,6 +13,7 @@ import {
   sendCareerApplicationReceivedEmail,
   sendCareerApplicationStatusEmail,
 } from "../common/email/email.service.js";
+import { pushNotificationService } from "./push-notification.service.js";
 
 type CareerApplyDaoPort = Pick<
   CareerApplyDao,
@@ -44,6 +45,10 @@ interface CareerApplyEmailPort {
   }): Promise<unknown>;
 }
 
+interface CareerApplicationPushPort {
+  notifyNewCareerApplication(applicationId: string): Promise<void>;
+}
+
 const careerApplyEmail: CareerApplyEmailPort = {
   sendReceived: sendCareerApplicationReceivedEmail,
   sendStatus: sendCareerApplicationStatusEmail,
@@ -67,6 +72,8 @@ export class CareerApplyService {
     private readonly dao: CareerApplyDaoPort = careerApplyDao,
     private readonly careerPosts: CareerPostApplyPort = careerPostDao,
     private readonly email: CareerApplyEmailPort = careerApplyEmail,
+    private readonly push: CareerApplicationPushPort =
+      pushNotificationService,
   ) {}
 
   public async createCareerApply(data: unknown) {
@@ -74,6 +81,29 @@ export class CareerApplyService {
     await this.assertCareerApplicationAllowed(validatedData);
     const created = await this.dao.createCareerApply(validatedData);
     console.log("[career-application] record saved; triggering email");
+
+    const applicationId = created._id?.toString();
+    if (applicationId) {
+      try {
+        await this.push.notifyNewCareerApplication(applicationId);
+      } catch (error) {
+        const code =
+          typeof error === "object" && error !== null && "code" in error
+            ? String(error.code)
+            : typeof error === "object" &&
+                error !== null &&
+                "statusCode" in error
+              ? `HTTP_${String(error.statusCode)}`
+              : error instanceof Error
+                ? error.name
+                : "UNKNOWN";
+        console.error("Career application Web Push delivery failed", { code });
+      }
+    } else {
+      console.error("Career application Web Push skipped", {
+        reason: "Application ID is missing",
+      });
+    }
 
     let stage = "career-post-lookup";
     try {

@@ -10,3 +10,4 @@ export * from "./contact.typings";
 export * from "./document.typings";
 export * from "./career.typings";
 export * from "./notification.typings";
+export * from "./push-subscription.typings";
