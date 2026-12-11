@@ -205,7 +205,6 @@ export const sendCareerApplicationReceivedEmail = async ({
       applicantAccepted: results[0].status === "fulfilled",
       internalAccepted: results[1].status === "fulfilled",
     };
-    console.info("Career application SMTP acceptance result", outcome);
     return outcome;
   } catch (error) {
     logEmailFailure(stage, error);
