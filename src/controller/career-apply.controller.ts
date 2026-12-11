@@ -34,16 +34,25 @@ export class CareerApplyController {
     req: Request,
     res: Response,
     next: NextFunction,
-  ): Promise<void> {
+  ): Promise<void> { 
     try {
       const application = await careerApplyService.createCareerApply(req.body);
-
+ 
       res.status(201).json({
         success: true,
         message: "Career application submitted",
         data: application,
       });
     } catch (error) {
+      const code =
+        typeof error === "object" && error !== null && "code" in error
+          ? String(error.code)
+          : error instanceof Error
+            ? error.name
+            : "UNKNOWN";
+      console.error("[career-application] request failed before completion", {
+        code,
+      });
       next(error);
     }
   }

@@ -73,12 +73,13 @@ export class CareerApplyService {
     const validatedData = createCareerApplySchema.parse(data);
     await this.assertCareerApplicationAllowed(validatedData);
     const created = await this.dao.createCareerApply(validatedData);
+    console.log("[career-application] record saved; triggering email");
 
     let stage = "career-post-lookup";
     try {
       const post = await this.careerPosts.findCareerPostById(validatedData.jobId);
       stage = "send-received-email";
-      await this.email.sendReceived({
+      const delivery = await this.email.sendReceived({
         applicantName: created.fullName,
         applicantEmail: created.email,
         jobTitle: post?.jobTitle ?? "the selected position",
@@ -87,6 +88,7 @@ export class CareerApplyService {
         applicationId: created._id?.toString() ?? "Unknown",
         resume: created.resume,
       });
+      console.log("[career-application] email trigger returned", delivery);
     } catch (error) {
       const code =
         typeof error === "object" && error !== null && "code" in error

@@ -8,7 +8,7 @@ import { formatEmailDate } from "./date.utils";
 const siteName = "Muthammal Engineering";
 const siteUrl =
   process.env.CLIENT_URL ?? "https://muthammal-engineering-website.vercel.app";
-const logoUrl = `${siteUrl}/logo.png`;
+const logoUrl = `${siteUrl}/Logo.png`;
 const supportEmail =
   process.env.SUPPORT_EMAIL ?? "info@muthammalengineering.com";
 
@@ -174,7 +174,7 @@ export const sendCareerApplicationReceivedEmail = async ({
         })
       : undefined;
 
-    stage = "smtp-send";
+    stage = "smtp-send"; 
     const results = await Promise.allSettled([
       transporter.sendMail({
         from: `"${siteName} Careers" <${config.fromEmail}>`,
@@ -204,7 +204,7 @@ export const sendCareerApplicationReceivedEmail = async ({
     const outcome = {
       applicantAccepted: results[0].status === "fulfilled",
       internalAccepted: results[1].status === "fulfilled",
-    };
+    }; 
     return outcome;
   } catch (error) {
     logEmailFailure(stage, error);
