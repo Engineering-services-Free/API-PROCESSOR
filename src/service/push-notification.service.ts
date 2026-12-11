@@ -1,3 +1,4 @@
+import { createECDH } from "node:crypto";
 import * as webpush from "web-push";
 
 import { ApplicationError } from "../common/errors/application.error.js";
@@ -26,6 +27,47 @@ function getPushStatusCode(error: unknown): number | undefined {
     typeof error.statusCode === "number"
   ) {
     return error.statusCode;
+  }
+}
+
+function deriveVapidPublicKey(privateKey: string): {
+  publicKey: string;
+  privateKey: string;
+} {
+  const normalizedPrivateKey = privateKey.trim().replace(/=+$/, "");
+  if (!/^[A-Za-z0-9_-]+$/.test(normalizedPrivateKey)) {
+    throw new ApplicationError(
+      "Web Push private VAPID key is invalid",
+      503,
+      "PUSH_INVALID_CONFIGURATION",
+    );
+  }
+
+  const privateKeyBytes = Buffer.from(normalizedPrivateKey, "base64url");
+  if (
+    privateKeyBytes.length !== 32 ||
+    privateKeyBytes.toString("base64url") !== normalizedPrivateKey
+  ) {
+    throw new ApplicationError(
+      "Web Push private VAPID key is invalid",
+      503,
+      "PUSH_INVALID_CONFIGURATION",
+    );
+  }
+
+  try {
+    const ecdh = createECDH("prime256v1");
+    ecdh.setPrivateKey(privateKeyBytes);
+    return {
+      publicKey: ecdh.getPublicKey("base64url", "uncompressed"),
+      privateKey: normalizedPrivateKey,
+    };
+  } catch {
+    throw new ApplicationError(
+      "Web Push private VAPID key is invalid",
+      503,
+      "PUSH_INVALID_CONFIGURATION",
+    );
   }
 }
 
@@ -113,15 +155,23 @@ export class PushNotificationService {
   }
 
   private getVapidConfiguration(): VapidConfiguration {
-    const publicKey = process.env.WEB_PUSH_VAPID_PUBLIC_KEY;
-    const privateKey = process.env.WEB_PUSH_VAPID_PRIVATE_KEY;
-    const subject = process.env.WEB_PUSH_VAPID_SUBJECT;
+    const configuredPublicKey = process.env.WEB_PUSH_VAPID_PUBLIC_KEY?.trim();
+    const configuredPrivateKey = process.env.WEB_PUSH_VAPID_PRIVATE_KEY;
+    const subject = process.env.WEB_PUSH_VAPID_SUBJECT?.trim();
 
-    if (!publicKey || !privateKey || !subject) {
+    if (!configuredPublicKey || !configuredPrivateKey || !subject) {
       throw new ApplicationError(
         "Web Push is not configured on the server",
         503,
         "PUSH_NOT_CONFIGURED",
+      );
+    }
+
+    const { publicKey, privateKey } =
+      deriveVapidPublicKey(configuredPrivateKey);
+    if (configuredPublicKey.replace(/=+$/, "") !== publicKey) {
+      console.warn(
+        "Configured Web Push public VAPID key does not match the key derived from the private key; using the derived public key.",
       );
     }
 

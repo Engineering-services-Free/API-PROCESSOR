@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "tsx --test src/daos/dashboard.dao.test.ts",
+    "test": "tsx --test src/daos/dashboard.dao.test.ts src/service/push-notification.service.test.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
